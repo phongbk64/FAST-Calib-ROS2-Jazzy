@@ -1,33 +1,15 @@
 # Kiểm chứng bản ROS 2 Jazzy
 
-Bản tách thành repository FAST-Calib-ROS2-Jazzy giữ mã tính toán đã kiểm tra. Quy trình CI đi kèm sẽ kiểm tra riêng mỗi commit trong repository này. Các đường dẫn dưới đây là bằng chứng của bản tiền nhiệm, không phải kết quả CI của repository mới.
+Repository: https://github.com/phongbk64/FAST-Calib-ROS2-Jazzy
 
-Mã hiệu chuẩn và bộ cài đã vượt qua quy trình tự động trên GitHub Actions,
-runner Ubuntu 24.04 amd64. Bao gồm cài dependency từ apt, build bằng colcon,
-chạy các kiểm thử hồi quy, kiểm tra môi trường và chạy hiệu chuẩn demo từ đầu
-đến cuối với phép biến đổi biết trước.
+- Kiểm tra cài mới Ubuntu 24.04 amd64 đã thành công: https://github.com/phongbk64/FAST-Calib-ROS2-Jazzy/actions/runs/46270952472
+- Commit mã chương trình được CI kiểm tra: `3e61f8083f49cc0f259fb539aa76717294627016`.
+- CI cài dependency, build bằng colcon, chạy kiểm thử, doctor và demo hiệu chuẩn với phép biến đổi biết trước. Tất cả bước đạt.
+- Build lại trong `/home/phong/FAST-Calib-ROS2-Jazzy` đạt; colcon báo 0 errors, 0 failures. Demo đạt ngưỡng 0,2 độ và 10 mm, RMSE tâm 0,583 mm.
+- Cảnh 11 chạy lại trên bản mới cho cùng ma trận ngoại chuẩn. Đã nhận 4 tâm tại `/aligned_lidar_centers` và bản tin `/colored_cloud` có frame `map` sau khi tính xong. Launch giữ publisher khi bật chế độ hiển thị.
+- Gói dữ liệu rosbag2 riêng chỉ giữ `/livox/lidar`, `/left_camera/image/compressed`, `/livox/imu`; đã đối chiếu số bản tin và SHA256 payload trước/sau lọc, đọc lại và phát bằng ROS 2 Jazzy thành công. Chi tiết ở `scene11/rosbag2_sensor_manifest.json`. Bag lớn không nằm trong Git.
+- PDF/Word phiên bản 0.3.0 gồm 12 trang, đã render và kiểm tra bố cục. ZIP mã nguồn đã kiểm tra CRC.
 
-- CI run: https://github.com/phongbk64/my_bot/actions/runs/46266414478
-- Commit mã hiệu chuẩn được CI kiểm tra: `ebd164dc0f84018482e46276e0becda204028101`.
-- Bổ sung mẫu in và tài liệu: `31fc5c48c3d318bd92fa6593a94ad3161a0f5d5c`;
-  mã hiệu chuẩn và bộ cài không đổi. Đã render bốn SVG và giải mã đúng ID
-  1, 2, 3, 4 bằng OpenCV. Mẫu 0,16 m có cạnh đen 160 mm trên trang SVG 200 mm.
-- Đã clone lại từ GitHub sang thư mục mới, đối chiếu SHA của toàn bộ 65 file
-  ở lần xuất bản đầu; build, kiểm thử và demo đạt. Đã pull bản hướng dẫn và
-  mẫu in bổ sung; chạy tạo SVG và kiểm tra môi trường thành công.
-- Colcon báo 0 errors, 0 failures. Các kiểm tra gồm đọc SQLite3/MCAP,
-  Livox CDR, xử lý NaN, dữ liệu không hợp lệ, phép biến đổi nhiều cảnh biết
-  trước, tải thông số camera và so sánh ngoại chuẩn.
-- Demo có RMSE tâm khoảng 0,583 mm, nằm trong ngưỡng demo 0,2 độ và 10 mm.
-- Công cụ đọc rosbag2 và trích ảnh nén đã chạy trên dữ liệu thật.
-- Tài liệu PDF/Word 12 trang đã được render và kiểm tra từng trang. File ZIP
-  nguồn đã được kiểm tra CRC; gói dữ liệu riêng đã kiểm tra gzip.
+Cảnh 11 chưa khớp tham chiếu về tịnh tiến: 8,71 cm; chênh góc 0,298 độ; RMSE khớp tâm 1,484 mm. RMSE nhỏ chưa đủ để kết luận độ chính xác tuyệt đối. Báo cáo gốc trong `scene11/` giữ thông tin đầy đủ của bộ dữ liệu trước khi lọc topic phụ.
 
-Kết quả dữ liệu thật cảnh 11 nằm trong `reports/scene11/`. Kết quả đó **chưa
-khớp tham chiếu về tịnh tiến**: khoảng 8,71 cm, mặc dù RMSE khớp tâm khoảng
-1,484 mm. Không coi RMSE nhỏ là bằng chứng đủ về độ chính xác tuyệt đối.
-
-Giới hạn kiểm chứng: chưa chạy trên phần cứng ARM64 hoặc một bộ cảm biến
-mới khác; driver thu dữ liệu phụ thuộc nhà sản xuất. Dùng Ubuntu 24.04 và
-build lại trên kiến trúc đích. Không thay thế nội chuẩn hoặc số đo bảng thật
-bằng dữ liệu mẫu. Open3D tương tác là tùy chọn và không thuộc đường chạy demo.
+Chưa kiểm chứng phần cứng ARM64 hoặc cảm biến mới khác. Driver thu dữ liệu phải đúng model và ROS 2 Jazzy. Mỗi máy mới cần build lại, mỗi bộ thiết bị cần nội chuẩn camera và số đo bảng riêng.
