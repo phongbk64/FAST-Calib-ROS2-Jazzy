@@ -75,7 +75,7 @@ def configure(args):
     if not bag_path.exists():
         raise ValueError(f'Bag does not exist: {bag_path}')
     if bag_path.suffix == '.bag':
-        raise ValueError('Convert ROS 1 .bag first with ./calib convert')
+        raise ValueError('Use a rosbag2 recording: directory with metadata.yaml, .db3, or .mcap')
     target = read_yaml(args.target)
     for key in TARGET_KEYS:
         params[key] = float(target[key])
@@ -189,23 +189,6 @@ def compare(args):
     print(json.dumps(report, indent=2, ensure_ascii=False))
     # A mismatch is a reported measurement, not an execution failure.
     return report
-
-
-def convert(args):
-    source, dest = Path(args.source).resolve(), Path(args.destination).resolve()
-    if not source.is_file() or source.stat().st_size == 0:
-        raise ValueError('Source .bag is missing or empty. Wait until the download finishes.')
-    if source.suffix != '.bag': raise ValueError('Source must be a completed ROS 1 .bag file')
-    if dest.exists(): raise ValueError('Destination already exists; refusing to overwrite it')
-    tool = ROOT / '.venv-tools/bin/rosbags-convert'
-    if not tool.exists():
-        raise ValueError('Conversion tools are missing. Run bash scripts/setup_tools.sh')
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    command = [str(tool), '--src', str(source), '--dst', str(dest), '--dst-storage', 'sqlite3',
-               '--dst-version', '9', '--dst-typestore', 'ros2_jazzy']
-    subprocess.run(command, check=True)
-    metadata = read_yaml(dest/'metadata.yaml')['rosbag2_bagfile_information']
-    print(f'Converted {metadata["message_count"]} messages to {dest}; original kept at {source}')
 
 
 def info(args):
@@ -345,8 +328,6 @@ def main():
     p=commands.add_parser('multi',help='Combine exactly three distinct calibrated scenes')
     p.add_argument('scenes',nargs=3);p.add_argument('--output',required=True);p.set_defaults(func=multi)
     p=commands.add_parser('doctor',help='Check environment');p.set_defaults(func=doctor)
-    p=commands.add_parser('convert',help='Convert ROS 1 .bag to rosbag2; keep original')
-    p.add_argument('source');p.add_argument('destination');p.set_defaults(func=convert)
     p=commands.add_parser('info',help='Inspect bag topics and LiDAR fields')
     p.add_argument('bag');p.add_argument('--topic',default='/livox/lidar');p.set_defaults(func=info)
     p=commands.add_parser('configure',help='Generate ROS 2 config from YOUR camera and target measurements')
