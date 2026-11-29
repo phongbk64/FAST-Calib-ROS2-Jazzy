@@ -1,33 +1,14 @@
-# Hướng dẫn hiệu chuẩn camera và LiDAR với FAST Calib ROS 2 Jazzy
+# Hướng dẫn hiệu chuẩn LiDAR và camera với ROS 2 Jazzy
 
-Tài liệu bàn giao cho người bắt đầu • Phiên bản 0.3.0 • Ngày 29 tháng 11 năm 2026
+Bản bàn giao 1.0 • Ngày 29 tháng 11 năm 2026
 
-Tài liệu giúp bạn cài phần mềm trên Ubuntu mới, kiểm tra bằng demo, chuẩn bị bảng và dữ liệu của thiết bị, chạy hiệu chuẩn và đánh giá kết quả. Sản phẩm cuối cùng là ma trận quay Rcl và vectơ tịnh tiến Pcl từ LiDAR sang camera. Chỉ cần máy tính để tính toán từ dữ liệu có sẵn; driver cảm biến cần thiết khi bạn tự thu dữ liệu.
+Tài liệu hướng dẫn cài chương trình, tự chuẩn bị dữ liệu của thiết bị, điền YAML và chạy file launch để lấy Rcl và Pcl. Dữ liệu và thông số camera do người vận hành cung cấp. Chương trình không kèm dữ liệu mẫu hoặc kết quả thử nghiệm.
 
-## 1 Phạm vi và cách sử dụng tài liệu
+## 1 Cài chương trình trên máy mới
 
-Dùng Ubuntu 24.04 LTS 64 bit với ROS 2 Jazzy. Bản amd64 đã được kiểm tra trên máy hiện tại. Script cũng chấp nhận arm64; cần build lại trên thiết bị đó, không sao chép thư mục install từ máy amd64. Windows, macOS, Ubuntu 22.04 và Jetson đang chạy JetPack dựa trên Ubuntu 20.04 hoặc 22.04 không chạy trực tiếp bộ cài này. Có thể tính toán trên một máy Ubuntu 24.04 riêng bằng dữ liệu đã thu.
+Dùng Ubuntu 24.04 LTS 64 bit và ROS 2 Jazzy. Bản amd64 đã được chạy trên máy hiện tại; ARM64 cần build và kiểm tra trên phần cứng đích. Chuẩn bị tài khoản có sudo, Internet và khoảng 20 GB trống để cài dependency và lưu dữ liệu. Máy từ 8 GB RAM thuận tiện hơn; script build mặc định dùng một compiler để hạn chế RAM.
 
-Chuẩn bị tài khoản có quyền sudo, Internet và tối thiểu khoảng 20 GB trống; 8 GB RAM trở lên thuận tiện hơn cho PCL và bag lớn. Đây là mức bố trí thực hành, không phải bảo đảm hiệu năng. Máy ít RAM nên dùng một luồng build mặc định và bag ngắn khi thu mới.
-
-Lộ trình: cài và chạy demo trước; sau đó làm nội chuẩn camera, đo bảng, thu ba cảnh, chạy từng cảnh và ghép nhiều cảnh. Demo chỉ chứng minh phần mềm hoạt động, không thay cho hiệu chuẩn cảm biến thật.
-
-Mã nguồn bàn giao nằm trong repository riêng https://github.com/phongbk64/FAST-Calib-ROS2-Jazzy. Clone nhánh main mặc định. Nếu dùng bộ ZIP bàn giao, giải nén và thực hiện các bước tương tự.
-
-Trong các lệnh sau, ~/FAST-Calib-ROS2-Jazzy là thư mục chương trình. Dấu ~ là thư mục cá nhân của tài khoản hiện tại. Mở Terminal bằng Ctrl Alt T. Sao chép nội dung trong khung lệnh, không gõ thêm dấu nhắc $. Khi sudo hỏi mật khẩu, gõ mật khẩu Ubuntu và Enter; màn hình không hiện ký tự là bình thường.
-
-## 2 Cài trên một máy Ubuntu mới
-
-Kiểm tra hệ điều hành và kiến trúc trước:
-
-```bash
-cat /etc/os-release
-uname -m
-```
-
-Cần thấy VERSION_ID="24.04" và x86_64 hoặc aarch64. Nếu khác, cài đúng hệ điều hành hoặc chuyển bag sang một máy phù hợp. Không ép script chạy bằng cách bỏ kiểm tra phiên bản.
-
-Nếu lấy chương trình từ GitHub đã công bố:
+Mở Terminal bằng Ctrl Alt T. Sao chép lệnh, không gõ thêm dấu nhắc $. Dấu ~ là thư mục cá nhân. Khi sudo hỏi mật khẩu, gõ mật khẩu Ubuntu rồi Enter; màn hình không hiện ký tự là bình thường.
 
 ```bash
 sudo apt update
@@ -35,272 +16,330 @@ sudo apt install -y git
 cd ~
 git clone https://github.com/phongbk64/FAST-Calib-ROS2-Jazzy.git
 cd ~/FAST-Calib-ROS2-Jazzy
-```
-
-Nếu nhận ZIP, giải nén vào thư mục cá nhân, đổi tên thư mục chương trình thành FAST-Calib-ROS2-Jazzy, rồi mở Terminal và chạy lệnh cd ở trên. Nội dung bên trong phải có CMakeLists.txt, package.xml, calib và scripts.
-
-Cài môi trường và build:
-
-```bash
 bash scripts/install_ubuntu24.sh
 bash scripts/build.sh
-./calib doctor
 ```
 
-Bộ cài dùng kho Ubuntu và kho ROS chính thức để cài Jazzy, PCL, OpenCV, RViz2, colcon và công cụ Python. Script yêu cầu sudo ở bước cài. Script build dùng một compiler để hạn chế RAM và tự chạy kiểm thử; chỉ tiếp tục khi dòng cuối báo Build and tests passed. Không chạy build bằng sudo.
+Script cài ROS 2 Jazzy, RViz2, colcon, PCL, OpenCV và các gói Python cần thiết. Nếu máy đã cài một số gói, apt dùng lại chúng. Không chạy build bằng sudo. Chỉ tiếp tục khi cuối lệnh build báo Build passed. Build lần đầu có thể mất nhiều phút.
 
-Nếu build bị ngắt, sửa nguyên nhân rồi chạy lại bash scripts/build.sh. Không cần xóa hoặc cài lại Ubuntu. Mỗi máy mới đều phải build riêng; không chép build, install hoặc .venv-tools từ máy khác.
-
-## 3 Kiểm tra bằng demo không cần cảm biến
-
-Từ thư mục chương trình, chạy:
+Mọi lệnh trong tài liệu được chạy ở thư mục ~/FAST-Calib-ROS2-Jazzy. Trong mỗi Terminal mới, khi dùng ros2, chạy:
 
 ```bash
-./calib demo --output output/demo01
-```
-
-Lệnh tạo ảnh bảng ArUco và rosbag2 mô phỏng, hiệu chuẩn và so với phép biến đổi đã biết. Cần thấy within_thresholds là true trong JSON cuối. Bộ demo đặt ngưỡng 0,2 độ và 0,01 m. Kết quả này chỉ áp dụng cho dữ liệu mô phỏng.
-
-Mở output/demo01 để kiểm tra: single_calib_result.txt là ngoại chuẩn; calibration_metrics.yaml là sai số khớp tâm; qr_detect.png là ảnh phát hiện marker; colored_cloud.pcd là điểm được tô màu; comparison.json là phép so với tham chiếu; run.log và effective_params.yaml lưu lệnh chạy và cấu hình thực tế.
-
-Chạy lại demo phải chọn thư mục mới, ví dụ output/demo02. Chương trình cố ý từ chối ghi đè kết quả đã có, tránh nhầm kết quả cũ thành kết quả mới.
-
-Thông thường bạn dùng ./calib và không phải tự source ROS mỗi lần. Khi sử dụng trực tiếp ros2 để thu dữ liệu hoặc mở RViz, ở mỗi Terminal mới hãy chạy:
-
-```bash
+cd ~/FAST-Calib-ROS2-Jazzy
 source /opt/ros/jazzy/setup.bash
-source ~/FAST-Calib-ROS2-Jazzy/install/setup.bash
+source install/setup.bash
 ```
 
-Các dữ liệu camera và LiDAR phải được biểu diễn bằng mét. Ngoại chuẩn tuân theo p_camera = Rcl × p_lidar + Pcl. Rcl có kích thước 3 × 3; Pcl có ba phần tử, đơn vị mét. Phép biến đổi ngược không dùng cùng Pcl: R_ngược = Rcl chuyển vị, P_ngược = −Rcl chuyển vị × Pcl.
+Nguồn gồm config, launch, src, include, msg, scripts, rviz_cfg, docs, calib_data và output. Thư mục build, install, log được tạo khi build; không đưa chúng lên Git và không chép install từ máy khác. Máy mới phải build riêng.
 
-## 4 Lắp thiết bị và xác định topic
+## 2 Chuẩn bị rosbag2 và đặt đúng thư mục
 
-Gắn camera và LiDAR lên cùng giá cứng. Không đổi vị trí tương đối giữa hai thiết bị trong toàn bộ quá trình. Hai cảm biến phải cùng nhìn thấy bảng. Với cách sắp tâm của thuật toán gốc, dùng tư thế lắp thông thường: LiDAR hướng x ra trước, y sang trái, z lên trên; camera đứng thẳng, hệ quang học x sang phải, y xuống dưới, z ra trước. Cách lắp xoay lật bất thường cần kiểm tra thứ tự tâm, không coi tự động là được hỗ trợ.
+Một lần ghi khi bảng đứng yên gọi là một cảnh. Quy ước cảnh đầu là scene01; tên này chỉ giúp quản lý dữ liệu, không bị cố định trong mã C++. Đặt dữ liệu như sau:
 
-Cài và chạy driver ROS 2 đúng model từ nhà sản xuất. Đây là bước phụ thuộc thiết bị, không có một lệnh driver chung cho mọi camera hoặc LiDAR. Người bàn giao phần cứng cần cung cấp tên model, địa chỉ mạng hoặc cổng USB, gói driver và lệnh launch. Chọn bản driver dành cho ROS 2 Jazzy.
+```text
+FAST-Calib-ROS2-Jazzy/
+  calib_data/
+    scene01/
+      bag/
+        metadata.yaml
+        ten_file_goc_0.db3
+      image.png
+```
 
-Trong Terminal đã source ROS, xem các topic:
+bag là cả thư mục ghi rosbag2. Nếu dùng MCAP, bên trong là file .mcap. Nếu bản ghi chia thành nhiều file, phải giữ tất cả. Không đổi tên từng file .db3/.mcap vì metadata.yaml tham chiếu tên gốc. Bạn được đổi tên thư mục ngoài thành bag. Không đổi đuôi file để chuyển định dạng.
+
+Nếu đã có bag tải về, giải nén nếu cần rồi tìm đúng thư mục chứa metadata.yaml. Ví dụ sao chép, thay /duong/dan/thu_muc_bag_goc bằng đường dẫn thật; thư mục bag đích chưa được tồn tại:
+
+```bash
+mkdir -p calib_data/scene01
+cp -a /duong/dan/thu_muc_bag_goc calib_data/scene01/bag
+ros2 bag info calib_data/scene01/bag
+```
+
+Kiểm tra bag có topic LiDAR với số bản tin lớn hơn 0. Ghi lại đúng tên topic; ví dụ /livox/lidar. Hỗ trợ PointCloud2 với x/y/z FLOAT32 và ring UINT16 nếu là LiDAR cơ khí, hoặc Livox ROS 2 CustomMsg. Topic ảnh có thể là Image hoặc CompressedImage. Nếu bag không chứa ảnh, bạn phải có ảnh riêng chụp cùng bảng, cùng tư thế cảm biến và bảng với bag.
+
+Nếu chỉ nhận một file độc lập .db3 hoặc .mcap, có thể đặt ngay trong scene01 và đặt bag_path đến file đó. Chỉ dùng cách này khi đó là bản ghi độc lập đầy đủ; bản ghi bị chia nhỏ cần cả thư mục gốc. Hướng dẫn tiếp theo dùng cấu trúc thư mục bag ở trên.
+
+## 3 Bảng hiệu chuẩn và cách thu một cảnh
+
+Bảng phải phẳng, cứng, có bốn marker ArUco DICT_6X6_250 và bốn lỗ tròn xuyên thật. Nhìn từ mặt có marker: ID 1 trên trái, ID 2 trên phải, ID 3 dưới trái, ID 4 dưới phải. Hình tròn in lên giấy không thay được lỗ xuyên cho LiDAR.
+
+Mẫu in nằm trong docs/target. In marker_1.svg đến marker_4.svg ở 100 phần trăm / Actual size, tắt Fit to page, đo lại cạnh vùng đen. Với mẫu này cạnh đen là 160 mm. board_layout.svg là sơ đồ bố trí 1300 × 900 mm; in toàn bảng cần máy khổ lớn hoặc dùng sơ đồ để bố trí từng marker. Các vòng đỏ là vị trí khoét lỗ, không phải phần để in thay lỗ.
+
+| Thông số YAML | Đo trên bảng thật | Mẫu in |
+| --- | --- | --- |
+| marker_size | Cạnh vùng đen marker, không tính viền trắng | 0.16 m |
+| delta_width_qr_center | Nửa khoảng cách ngang giữa hai tâm marker | 0.55 m |
+| delta_height_qr_center | Nửa khoảng cách dọc giữa hai tâm marker | 0.35 m |
+| delta_width_circles | Toàn khoảng cách ngang giữa hai tâm lỗ | 0.50 m |
+| delta_height_circles | Toàn khoảng cách dọc giữa hai tâm lỗ | 0.40 m |
+| circle_radius | Bán kính lỗ, bằng nửa đường kính | 0.12 m |
+
+Đổi mm sang m bằng chia 1000. Giá trị trong YAML chỉ đúng nếu bảng thực tế có đúng kích thước đó. Không dùng thông số mẫu cho bảng khác.
+
+Cố định camera với LiDAR; giữ nguyên cách lắp trong toàn bộ quá trình. Đặt bảng trong vùng nhìn chung, không bị che, nhìn rõ bốn marker và đủ điểm LiDAR trên cả bốn lỗ. Nền phía sau lỗ cần đủ xa để tách lỗ. Trong mỗi bag, cả bảng và cụm cảm biến đứng yên; một bag không được chứa nhiều tư thế bảng. Chọn khoảng ghi ngắn khoảng 5 đến 10 giây khi đã đứng yên và kiểm tra chất lượng điểm thực tế.
+
+Nếu tự ghi: cài và chạy driver ROS 2 Jazzy đúng model theo nhà sản xuất. Không có một lệnh driver dùng chung cho mọi thiết bị. Sau khi driver đã phát dữ liệu, thay hai topic dưới đây bằng tên thật, ghi và nhấn Ctrl+C để kết thúc sạch:
 
 ```bash
 ros2 topic list -t
-ros2 topic info /livox/lidar
-ros2 topic info /camera/image_raw
-ros2 topic echo --once /camera/camera_info
+ros2 bag record -s sqlite3 -o calib_data/scene01/bag \
+  /livox/lidar /camera/image_raw
 ```
 
-Các tên /livox/lidar, /camera/image_raw và /camera/camera_info chỉ là ví dụ; thay bằng tên thực sự hiện trên máy. Point cloud hỗ trợ sensor_msgs/msg/PointCloud2 với x, y, z kiểu FLOAT32; ring nếu có phải là UINT16. Livox CustomMsg dạng CDR cũng được hỗ trợ. Topic ảnh có thể là Image hoặc CompressedImage. CameraInfo cần nội chuẩn hợp lệ, không phải ma trận toàn số 0.
+Nếu camera chỉ có ảnh nén, dùng topic nén thay /camera/image_raw. Lệnh record yêu cầu thư mục bag chưa tồn tại. Nếu đã có bag, bỏ bước record.
 
-Camera dùng mô hình pinhole với méo plumb_bob gồm k1 k2 p1 p2 và tùy chọn k3. Camera fisheye hoặc distortion_model equidistant cần quy trình khử méo thích hợp trước; không lấy các hệ số fisheye chép vào pinhole. Ảnh đã khử méo phải đi cùng ma trận nội chuẩn mới và hệ số méo phù hợp.
+## 4 Chuẩn bị nội chuẩn đúng camera
 
-## 5 Chuẩn bị và đo bảng hiệu chuẩn
+Ngoại chuẩn cần nội chuẩn camera trước. File bag LiDAR một mình không đủ để suy ra nội chuẩn. Cần fx, fy, cx, cy và k1, k2, p1, p2, k3 cho đúng camera, ống kính, focus và độ phân giải của image.png. Dùng mô hình pinhole plumb_bob. Fisheye/equidistant không dùng trực tiếp với cấu hình này.
 
-Dùng bảng cứng, phẳng, có bốn lỗ tròn thật và bốn marker ArUco DICT_6X6_250. Nhìn từ camera: ID 1 ở trên trái, ID 2 trên phải, ID 3 dưới trái, ID 4 dưới phải. Hình ảnh trong examples/scene11/11.png là ví dụ bố trí. In đúng tỷ lệ, không dùng chế độ Fit to page làm thay đổi kích thước. Bảng bàn cờ dùng cho nội chuẩn ở bước sau có mục đích khác.
-
-Không chỉ in hình các vòng tròn lên tấm kín: LiDAR phải thấy lỗ và biên lỗ. Bảng nên đứng vững, có khoảng trống phía sau để tách nền, không bị tay hoặc chân giá che các lỗ. Bề mặt quá bóng hoặc kính làm dữ liệu LiDAR khó dùng.
-
-Sao chép mẫu thông số và mở bằng trình soạn thảo:
+Nếu đã có YAML nội chuẩn hoặc CameraInfo hợp lệ từ nhà sản xuất/driver, dùng thông số đó. Không lấy Rcl/Pcl có sẵn làm nội chuẩn. Với camera đang chạy có CameraInfo:
 
 ```bash
-mkdir -p config/local
-cp config/target_example.yaml config/local/target.yaml
-gedit config/local/target.yaml
+ros2 topic echo /camera/camera_info --once
 ```
 
-Sau khi nhập số đo, tạo file marker để in:
+Thay topic cho đúng thiết bị. CameraInfo phải có nội chuẩn đã hiệu chuẩn, không phải ma trận K toàn số 0. Cách chép vào YAML của FAST-Calib:
 
-```bash
-python3 scripts/make_target.py --target config/local/target.yaml \
-  --output output/print-target
-```
-
-In bốn file marker_1.svg đến marker_4.svg ở Actual size hoặc 100 phần trăm. Chọn khổ giấy đủ lớn, tắt Fit to page và dùng thước kiểm tra lại cạnh đen sau in. board_layout.svg cho vị trí lắp các marker và lỗ theo kích thước thật; có thể in khổ lớn hoặc dùng làm bản vẽ để gắn từng marker lên tấm cứng. Vòng đỏ là lỗ cần cắt xuyên. Mẫu in sẵn cho cảnh 11 ở examples/scene11/print-target.
-
-Nếu không có gedit, dùng Text Editor có sẵn hoặc nano. Tất cả số đo dưới đây tính bằng mét và phải đo trên bảng của bạn:
-
-| Tham số | Số cần đo |
+| Nguồn nội chuẩn | Trường điền trong YAML |
 | --- | --- |
-| marker_size | Cạnh ngoài hình vuông ArUco màu đen, gồm viền đen, không gồm lề trắng |
-| delta_width_qr_center | Một nửa khoảng cách ngang giữa hai tâm marker |
-| delta_height_qr_center | Một nửa khoảng cách dọc giữa hai tâm marker |
-| delta_width_circles | Toàn bộ khoảng cách ngang giữa hai tâm lỗ |
-| delta_height_circles | Toàn bộ khoảng cách dọc giữa hai tâm lỗ |
-| circle_radius | Bán kính lỗ, bằng đường kính chia hai |
+| width, height hoặc image_width, image_height | image_width, image_height |
+| K[0], K[4], K[2], K[5] | fx, fy, cx, cy |
+| D[0], D[1], D[2], D[3], D[4] | k1, k2, p1, p2, k3 |
+| camera_matrix.data, distortion_coefficients.data | Cùng thứ tự K và D ở trên |
 
-Ví dụ 160 mm là 0.160 m; lỗ đường kính 240 mm có circle_radius = 0.120. Các giá trị trong target_example.yaml chỉ minh họa. Bộ dữ liệu cảnh 11 đã thử dùng marker_size = 0.16; không suy ra mọi bảng đều có kích thước này.
+Chỉ điền k3 bằng 0 nếu mô hình nội chuẩn thật có bốn hệ số. Không tự đặt tất cả hệ số méo bằng 0 để bỏ qua bước nội chuẩn. Ảnh bị crop, resize hoặc đổi focus cần nội chuẩn tương ứng; không đổi riêng image_width/image_height để vượt kiểm tra.
 
-## 6 Lấy nội chuẩn camera
-
-Nếu có YAML nội chuẩn đúng camera, ống kính, độ phân giải và trạng thái khử méo đang sử dụng, có thể dùng ngay. Chương trình nhận camera_pinhole.yaml theo dạng cam_fx, cam_fy, cam_cx, cam_cy, cam_d0 đến cam_d4; hoặc YAML chuẩn ROS có camera_matrix và distortion_coefficients. File phải có kích thước ảnh để kiểm tra.
-
-Nếu CameraInfo đã được hiệu chuẩn, bước trích ảnh trong phần tiếp theo sẽ xuất nội chuẩn từ bag. Nếu chưa có nội chuẩn, dùng bảng bàn cờ phẳng. Ví dụ sau dành cho bảng có 8 × 6 góc trong và ô vuông cạnh 24 mm; phải thay bằng số đo bảng thật:
+Nếu chưa có nội chuẩn, dùng bảng caro riêng. Ví dụ bảng có 8 × 6 góc giao bên trong, cạnh ô thực đo 0.025 m; camera đang phát ảnh raw. Cài công cụ rồi chạy, thay topic và kích thước theo bảng thật:
 
 ```bash
 sudo apt install -y ros-jazzy-camera-calibration
-source /opt/ros/jazzy/setup.bash
 ros2 run camera_calibration cameracalibrator \
-  --size 8x6 --square 0.024 --no-service-check \
-  image:=/camera/image_raw camera:=/camera
+  --size 8x6 --square 0.025 --no-service-check \
+  --ros-args -r image:=/camera/image_raw
 ```
 
-Giữ nguyên độ phân giải và focus sẽ dùng khi hiệu chuẩn với LiDAR. Di chuyển bảng bàn cờ qua trái, phải, trên, dưới, gần, xa và nghiêng để thu các góc nhìn khác nhau. Trong cửa sổ, chờ đủ dữ liệu, bấm CALIBRATE rồi SAVE. Công cụ ROS thường lưu /tmp/calibrationdata.tar.gz. Giải nén và tìm YAML nội chuẩn:
+Di chuyển bảng caro qua các vùng ảnh và nhiều góc nghiêng, giữ yên từng tư thế; khi đủ dữ liệu chọn CALIBRATE. Ghi lại K và D từ kết quả, chọn SAVE để lưu bộ kết quả theo đường dẫn công cụ báo. Bảng caro dùng cho nội chuẩn; bảng bốn marker và bốn lỗ ở mục 3 dùng cho ngoại chuẩn.
 
-```bash
-mkdir -p calib_data/camera_intrinsics
-tar -xzf /tmp/calibrationdata.tar.gz \
-  -C calib_data/camera_intrinsics
-ls calib_data/camera_intrinsics
-```
+Tham khảo công cụ nội chuẩn chính thức: https://github.com/ros-perception/image_pipeline/blob/jazzy/camera_calibration/doc/tutorial_mono.rst .
 
-Dùng YAML của camera đơn thu được ở trên cho --camera ở bước tạo cấu hình. Không lấy Rcl/Pcl của thiết bị khác làm nội chuẩn. Không lấy file hik0406 mẫu làm nội chuẩn của camera mới chỉ vì cùng độ phân giải. Đổi ống kính, zoom, focus hoặc chế độ crop thì phải kiểm tra và hiệu chuẩn lại.
+## 5 Chuẩn bị ảnh cùng cảnh với bag
 
-## 7 Thu ba cảnh và trích ảnh
+Nếu đã có ảnh đúng cảnh, đặt tên image.png và lưu vào calib_data/scene01. Đổi tên phải giữ đúng định dạng ảnh; không đổi đuôi ảnh JPEG thành PNG. Có thể giữ đuôi .jpg và sửa image_path trong YAML cho đúng.
 
-Sau khi camera và LiDAR hoạt động, đặt bảng trong vùng cả hai cùng nhìn rõ. Giữ cả giá cảm biến và bảng đứng yên trong mỗi lần ghi. Với cảnh mới, thay đổi vị trí hoặc góc bảng nhưng không thay vị trí camera so với LiDAR. Nên có một cảnh tương đối chính diện và hai cảnh lệch góc khác nhau. Không ghi cả lúc đang di chuyển bảng vào cùng một cảnh.
-
-Ví dụ ghi cảnh thứ nhất bằng các topic thực tế đã xác định:
-
-```bash
-mkdir -p calib_data
-source /opt/ros/jazzy/setup.bash
-ros2 bag record -s sqlite3 -o calib_data/scene01 \
-  /livox/lidar /camera/image_raw /camera/camera_info
-```
-
-Giữ yên khoảng 5 đến 10 giây rồi bấm Ctrl C và chờ chương trình đóng bag. Lặp lại với scene02 và scene03, mỗi cảnh một vị trí bảng khác. Đây là thời lượng bắt đầu thực hành, không phải thời lượng bắt buộc; tăng nếu point cloud thưa. Tránh bag quá dài làm tốn RAM.
-
-Trích một ảnh cùng nội chuẩn nếu bag chứa CameraInfo hợp lệ:
-
-```bash
-./calib extract-image calib_data/scene01 \
-  calib_data/scene01.png --topic /camera/image_raw \
-  --camera-info-topic /camera/camera_info \
-  --camera calib_data/camera_scene01.yaml
-```
-
-Nếu đã có YAML nội chuẩn riêng thì bỏ hai tùy chọn --camera-info-topic và --camera. Với ảnh nén, thay --topic bằng tên kết thúc /compressed. --index 0 lấy ảnh đầu tiên; đổi thành --index 20 nếu cần ảnh khác. Chỉ lấy ảnh thuộc khoảng bảng đang đứng yên. Lệnh lưu thêm JSON gồm thời điểm và topic ảnh để truy lại nguồn dữ liệu.
-
-Mở ảnh đã trích và kiểm tra đủ bốn marker, bốn lỗ, không nhòe, không bị che. Lặp lại trích ảnh cho scene02 và scene03. Đừng ghép ảnh của một cảnh với point cloud ở cảnh khác.
-
-## 8 Xem rosbag2 và chạy dữ liệu mẫu cảnh 11
-
-Dữ liệu mới được ghi trực tiếp bằng ros2 bag record ở mục 7. Để xem point cloud mẫu, mở hai Terminal tại thư mục dự án. Terminal thứ nhất:
+Nếu bag chứa camera, xem topic trước rồi trích một ảnh bằng script đi kèm:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 bag play calib_data/11_ros2 --topics /livox/lidar --loop
+ros2 bag info calib_data/scene01/bag
+python3 scripts/extract_image.py calib_data/scene01/bag \
+  --topic /camera/image_raw \
+  --output calib_data/scene01/image.png --index 0
+```
+
+Thay /camera/image_raw bằng tên topic ảnh trong bag. Ví dụ nếu có /left_camera/image/compressed thì lệnh là:
+
+```bash
+python3 scripts/extract_image.py calib_data/scene01/bag \
+  --topic /left_camera/image/compressed \
+  --output calib_data/scene01/image.png --index 0
+```
+
+Chỉ chạy một trong hai lệnh theo topic thực tế. Script hỗ trợ ảnh nén và ảnh raw mono8/rgb8/bgr8/rgba8/bgra8; ghi ra PNG và in độ phân giải cùng thời điểm trong bag. index 0 là ảnh đầu tiên; index 20 là ảnh thứ 21. Chọn ảnh khi bảng đã đứng yên và không nhòe. Script từ chối ghi đè ảnh đã có; nếu muốn thử khung khác, dùng tên image_20.png rồi sửa image_path.
+
+Mở ảnh trong trình xem ảnh và kiểm tra bốn marker, bốn lỗ, không lóa hoặc bị che. Ưu tiên thấy đủ bốn marker; chương trình cho phép tối thiểu ba marker thuộc ID 1,2,3,4. Độ phân giải ảnh phải trùng nội chuẩn.
+
+Ảnh và point cloud phải cùng cảnh. Không ghép ảnh scene01 với bag scene02; không dùng ảnh tải từ một bộ cảm biến khác. Nếu bảng chuyển động trong bag, cần thu lại một cảnh đứng yên thay vì chọn một ảnh bất kỳ để ghép với toàn bag.
+
+## 6 Tạo YAML và điền thông số
+
+Chỉ sửa YAML; không sửa tên file trong C++. Tạo bản cấu hình cá nhân từ mẫu:
+
+```bash
+mkdir -p config/local
+cp config/qr_params.yaml config/local/scene01.yaml
+nano config/local/scene01.yaml
+```
+
+Trong nano, sửa giá trị rồi Ctrl+O, Enter để lưu và Ctrl+X để thoát. Giữ nguyên /**: và ros__parameters: cùng mức thụt dòng bằng dấu cách. Không dùng Tab. Các số thập phân dùng dấu chấm, ví dụ 0.16, không dùng dấu phẩy.
+
+Điền image_width/image_height, fx/fy/cx/cy và năm hệ số méo theo mục 4. Giá trị camera bằng 0 trong mẫu là chỗ trống; file launch sẽ dừng và yêu cầu điền. Giữ distortion_model: plumb_bob nếu đúng mô hình. Đo lại sáu kích thước bảng theo mục 3. Đặt vùng lọc theo mục 7 và tên topic LiDAR đúng bag.
+
+Phần đường dẫn cho scene01:
+
+```yaml
+    bag_path: calib_data/scene01/bag
+    image_path: calib_data/scene01/image.png
+    lidar_topic: /livox/lidar
+    output_path: output/scene01
+```
+
+Tên thư mục scene01 và tên YAML không bắt buộc. Để quản lý theo thiết bị, có thể dùng calib_data/deviceA/scene01/bag và output/deviceA/scene01; sửa ba đường dẫn cho khớp. Luôn chạy lệnh từ thư mục gốc dự án vì các đường dẫn tương đối được tính từ đó. Đường dẫn tuyệt đối cũng được hỗ trợ; tên có dấu cách cần đặt trong dấu nháy.
+
+| Khi thay đổi | Cần sửa |
+| --- | --- |
+| Đổi tên thư mục bag hoặc tên file dữ liệu | bag_path |
+| Đổi tên hoặc chọn ảnh khác | image_path |
+| Topic LiDAR khác | lidar_topic |
+| Chạy cảnh mới hoặc chạy lại một cảnh | bag_path, image_path và output_path phù hợp |
+| Đổi camera, độ phân giải, lens/focus | Nội chuẩn và image_width/image_height |
+| Đổi bảng hoặc vị trí bảng | Kích thước bảng hoặc sáu giới hạn lọc |
+| Đổi tên file YAML | params_file trong lệnh launch |
+
+Sửa YAML, đổi đường dẫn, đổi tên YAML hoặc thêm bag không cần build lại. Chỉ build lại khi sửa mã nguồn hoặc khi cài trên máy mới. config/local được bỏ qua bởi Git để cấu hình thiết bị của bạn không bị đưa lên repository.
+
+## 7 Chọn vùng lọc và kiểm tra point cloud
+
+Sáu giá trị x_min, x_max, y_min, y_max, z_min, z_max là hộp giới hạn theo hệ tọa độ LiDAR, đơn vị mét. Cần bao quanh bảng và tránh sàn, tường hoặc vật khác cùng mặt phẳng. Không hiểu x là khoảng cách phía trước nếu driver thiết bị của bạn dùng trục khác.
+
+Ví dụ bảng ở trước LiDAR khoảng 2.5 m, vùng cần giữ từ 1.5 đến 3.5 m theo X, từ −1.5 đến 1.5 m theo Y, từ −1.0 đến 1.5 m theo Z:
+
+```yaml
+    x_min: 1.5
+    x_max: 3.5
+    y_min: -1.5
+    y_max: 1.5
+    z_min: -1.0
+    z_max: 1.5
+```
+
+Đây là ví dụ, không phải vùng lọc dùng chung. Mỗi giá trị min phải nhỏ hơn max. Xem đám mây điểm trước khi chọn hộp nếu chưa biết bảng nằm ở đâu.
+
+Để xem dữ liệu gốc trong bag, mở hai Terminal đã source ROS. Terminal thứ nhất:
+
+```bash
+ros2 bag play calib_data/scene01/bag --topics /livox/lidar --loop
 ```
 
 Terminal thứ hai:
 
 ```bash
-source /opt/ros/jazzy/setup.bash
 rviz2 -d rviz_cfg/rosbag_lidar.rviz
 ```
 
-Cấu hình dùng topic /livox/lidar, Fixed Frame livox_frame và QoS Best Effort. Với bag của thiết bị khác, đặt topic và Fixed Frame theo header.frame_id thực tế. Cấu hình fast_livo2.rviz chỉ xem topic kết quả từ node calib, không xem trực tiếp topic trong bag. Khi tính calib không cần phát bag: chương trình tự đọc file.
-
-Git không chứa bag lớn. Để chạy lại mẫu, lấy thư mục 11_ros2 đã chuẩn bị trong bộ dữ liệu bàn giao riêng và đặt vào calib_data. Ảnh và nội chuẩn mẫu có trong examples/scene11. Chạy:
+Thay topic bằng topic thật. Cấu hình này mặc định /livox/lidar và Fixed Frame livox_frame; không phải mọi thiết bị đều dùng các tên đó. Xem frame thực tế khi bag đang phát:
 
 ```bash
-cp examples/scene11/11.png calib_data/11.png
-cp examples/scene11/camera_pinhole.yaml calib_data/
-./calib configure \
-  --camera calib_data/camera_pinhole.yaml \
-  --image calib_data/11.png --bag calib_data/11_ros2 \
-  --target examples/scene11/target.yaml \
-  --topic /livox/lidar --bounds 1.5 3.5 -1.5 1.5 -1.0 1.5 \
-  --output output/scene11-new --params config/local/scene11.yaml
-./calib run config/local/scene11.yaml \
-  --reference calib_data/camera_pinhole.yaml
+ros2 topic echo /livox/lidar sensor_msgs/msg/PointCloud2 \
+  --once --field header --qos-reliability best_effort
 ```
 
-Cấu hình mẫu này dành riêng cho cảnh 11. Không dùng camera, kích thước bảng hoặc giới hạn khoảng cách của cảnh 11 cho thiết bị khác mà chưa đo lại.
+Trong RViz sửa Global Options → Fixed Frame theo header.frame_id; sửa Topic của display LiDAR theo topic thật; Reliability chọn Best Effort. Dùng công cụ Select và bảng Selection để xem tọa độ điểm trên bảng, rồi đặt hộp lọc có khoảng dư. Nếu driver chỉ phát Livox CustomMsg, RViz cần topic PointCloud2 của driver để xem trực tiếp; node calib vẫn đọc CustomMsg ngoại tuyến được.
 
-## 9 Tạo cấu hình và chạy với thiết bị của bạn
+Dừng bag bằng Ctrl+C khi xem xong. Bước phát bag chỉ để kiểm tra dữ liệu; chương trình calib ở mục 8 đọc bag trực tiếp, không cần phát lại.
 
-Xem point cloud bằng RViz2 hoặc công cụ chọn điểm để tìm vùng chứa bảng theo hệ tọa độ LiDAR. Sáu số --bounds theo thứ tự x_min x_max y_min y_max z_min z_max, đơn vị mét. Vùng lọc phải chứa toàn bộ bảng và nên loại phần lớn tường, sàn và đồ vật khác. Ví dụ dưới đây giả sử bảng cách LiDAR khoảng 2 đến 3 m; phải thay bằng vị trí thực tế.
+## 8 Chạy hiệu chuẩn bằng file launch
+
+Sau khi đã có bag, ảnh và YAML của scene01, chạy từ thư mục gốc dự án:
 
 ```bash
-./calib configure \
-  --camera calib_data/camera_scene01.yaml \
-  --image calib_data/scene01.png --bag calib_data/scene01 \
-  --target config/local/target.yaml --topic /livox/lidar \
-  --bounds 1.5 3.5 -1.5 1.5 -1.0 1.5 \
-  --output output/scene01 --params config/local/scene01.yaml
-./calib run config/local/scene01.yaml
+cd ~/FAST-Calib-ROS2-Jazzy
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+ros2 launch fast_calib calib.launch.py \
+  params_file:="$PWD/config/local/scene01.yaml" rviz:=true
 ```
 
-Lệnh configure kiểm tra kích thước ảnh so với nội chuẩn. Kết quả ngoại chuẩn có sẵn trong file camera chỉ là tham chiếu; lệnh không đưa Rcl/Pcl đó vào bài toán hiệu chuẩn. Lệnh run kiểm tra marker, đọc bag, tìm bốn tâm, tính biến đổi và tự thoát sau khi lưu kết quả. Nếu cần RViz, thêm --debug để giữ node xuất point cloud; bấm Ctrl C khi xem xong.
+File launch đọc YAML được chỉ định, kiểm tra nội chuẩn, độ phân giải ảnh, marker, bag và thư mục kết quả. Nếu có lỗi, đọc thông báo đầu tiên và sửa đúng trường được nêu. Chương trình không tự đoán nội chuẩn hay tự thay đường dẫn theo tên bag.
 
-Mỗi lần chạy dùng thư mục output mới. Nếu chạy lỗi, giữ run.log để xem nguyên nhân rồi dùng tên mới như output/scene01_retry01. Không chỉ nhìn thấy file cũ rồi cho rằng lần chạy mới đã thành công.
+Sau khi kiểm tra, node đọc toàn bộ topic LiDAR trong bag, tìm bốn tâm từ ảnh và LiDAR, tính ngoại chuẩn rồi lưu kết quả. Terminal in Loaded ... points, RMSE và ma trận T_cam_lidar. Thời gian phụ thuộc dung lượng bag và cấu hình máy; lưu point cloud có thể lâu hơn bước tính ngoại chuẩn. Chờ đến khi có file kết quả và dữ liệu hiển thị trong RViz.
 
-Trong Terminal khác đã source môi trường, có thể mở:
+Với rviz:=true, node tiếp tục phát point cloud sau khi tính xong. RViz dùng Fixed Frame map; colored_cloud là đám mây đã tô màu, qr_cloud là tâm từ ảnh và aligned_lidar_centers là tâm LiDAR sau biến đổi. Kiểm tra hình học và ảnh kết quả; nhìn thấy point cloud chưa đủ để xác nhận ngoại chuẩn chính xác. Nhấn Ctrl+C trong Terminal launch để dừng khi xem xong.
+
+Nếu không cần cửa sổ RViz và muốn chương trình tự thoát sau khi lưu:
 
 ```bash
-rviz2 -d rviz_cfg/fast_livo2.rviz
+ros2 launch fast_calib calib.launch.py \
+  params_file:="$PWD/config/local/scene01.yaml" rviz:=false
 ```
 
-Fixed Frame là map. Quan sát colored_cloud, center_cloud, qr_cloud và aligned_lidar_centers. Công cụ scripts/distance_filter_tool.py có thể xuất PCD mà không cần GUI; chọn điểm tương tác cần cài Python open3d riêng. Không cần Open3D cho đường chạy hiệu chuẩn chính.
+Chỉ chọn một trong hai cách cho cùng một lần chạy. Nếu muốn chạy tiếp sau một lần đã thành công, phải chọn output_path mới như mục 9.
 
-## 10 Ghép nhiều cảnh và so sánh tham chiếu
-
-Lặp lại tạo cấu hình và chạy cho scene02, scene03 với ảnh, bag và bounds riêng. Dùng cùng camera và cùng cách lắp camera LiDAR. Sau khi ba cảnh đều thành công:
+Nếu đổi tên YAML thành config/local/deviceA.yaml, chỉ thay tham số launch:
 
 ```bash
-./calib multi output/scene01 output/scene02 output/scene03 \
-  --output output/multi01
+ros2 launch fast_calib calib.launch.py \
+  params_file:="$PWD/config/local/deviceA.yaml" rviz:=true
 ```
 
-Lệnh ghép đúng ba cảnh khác nhau; dùng bốn tâm LiDAR và bốn tâm camera của mỗi cảnh để giải trên tổng 12 cặp. Kết quả ở output/multi01/multi_calib_result.txt. Một bag đứng yên chia thành ba đoạn không tạo ra ba góc quan sát độc lập.
+Không đổi tên file launch, package fast_calib hoặc file C++ để đổi thiết bị.
 
-Nếu có ngoại chuẩn tham chiếu của chính bộ thiết bị với cùng hệ tọa độ:
+## 9 Đọc kết quả và chạy lần tiếp theo
+
+Với output_path: output/scene01, đọc thông số bằng:
 
 ```bash
-./calib compare output/multi01/multi_calib_result.txt \
-  calib_data/reference.yaml --output output/multi01/comparison.json \
-  --max-angle 1.0 --max-translation 0.02
+cat output/scene01/single_calib_result.txt
+cat output/scene01/calibration_metrics.yaml
 ```
 
-Ngưỡng 1 độ và 0,02 m là ví dụ kiểm tra do người dùng chọn, không phải tiêu chuẩn bảo đảm của FAST-Calib. JSON có rotation_difference_deg, translation_difference_m, translation_delta_m và within_thresholds. within_thresholds bằng false nghĩa là ngoài ít nhất một ngưỡng. Lệnh compare vẫn thoát bình thường để giữ báo cáo; cần đọc trường này, không lấy exit code làm kết luận khớp.
+single_calib_result.txt chứa nội chuẩn đã dùng, Rcl và Pcl. Ma trận Rcl có 9 phần tử theo thứ tự từng hàng; Pcl có 3 phần tử, đơn vị mét. Chúng biểu diễn p_camera = Rcl × p_lidar + Pcl, tức là biến đổi từ LiDAR sang hệ tọa độ quang học camera. Không tự dùng Rcl chuyển vị hoặc đổi dấu Pcl nếu phần mềm nhận kết quả yêu cầu chiều biến đổi này.
 
-Góc so sánh được tính từ phép quay tương đối. Khoảng cách tịnh tiến là độ dài Euclid của chênh lệch Pcl trong cùng hệ tọa độ camera. Mã chiếu ma trận quay đã làm tròn về SO3 bằng SVD trước khi tính góc để tránh sai số do số chữ số lưu file.
-
-## 11 Hiểu kết quả cảnh 11 và tiêu chí nghiệm thu
-
-Cảnh 11 chứa 15.158 bản tin trong 65,849 giây, trong đó 658 PointCloud2 LiDAR và 664 ảnh nén. Chương trình đã đọc 13.159.968 điểm, tìm được bốn tâm camera và bốn tâm LiDAR. Nội chuẩn dùng file camera_pinhole.yaml có độ phân giải 1440 × 1080. Kích thước marker đặt 0,16 m theo ghi chú dữ liệu mẫu và tỷ lệ marker trong ảnh; các số đo bảng mẫu còn lại giữ theo cấu hình gốc. Chưa có phép đo trực tiếp tấm bảng để xác nhận độc lập.
-
-| Chỉ số | Kết quả |
+| File trong thư mục output | Ý nghĩa |
 | --- | --- |
-| RMSE khớp bốn tâm | 0,0014837 m tương đương 1,484 mm |
-| Chênh góc quay so tham chiếu | 0,297756 độ |
-| Chênh tịnh tiến so tham chiếu | 0,0870918 m tương đương 8,709 cm |
-| Kết luận với ngưỡng 1 độ và 2 cm | Không đạt ngưỡng tịnh tiến |
+| single_calib_result.txt | Ngoại chuẩn Rcl và Pcl của một cảnh |
+| calibration_metrics.yaml | RMSE khớp tâm, số điểm và số tâm |
+| qr_detect.png | Ảnh kiểm tra phát hiện marker |
+| colored_cloud.pcd | Đám mây điểm được tô màu |
+| circle_center_record.txt | Bốn cặp tâm dùng ghép nhiều cảnh |
 
-Pcl tham chiếu là [0,0524484; −0,0016384; −0,0357066] m. Pcl tìm được là [−0,004001; −0,065187; −0,054681] m. Góc quay khá gần nhưng hai ngoại chuẩn không trùng nhau. Không sửa thông số chỉ để ép Pcl khớp tham chiếu.
+Mở qr_detect.png để xem marker có đúng không. Kiểm tra point cloud tô màu có bám hình học vật thể; thu nhiều cảnh độc lập để đánh giá độ lặp lại. RMSE nhỏ chỉ cho biết các tâm được khớp tốt, không bảo đảm nội chuẩn, số đo bảng hay ngoại chuẩn đúng tuyệt đối.
 
-RMSE nhỏ chỉ chứng minh hai bộ tâm đo trong cảnh đó được khớp tốt; không chứng minh ngoại chuẩn đúng tuyệt đối. Chưa có căn cứ xác nhận Rcl/Pcl trong YAML là ground truth của cùng lần lắp. Muốn kết luận độ chính xác cảm biến, cần kiểm tra lại cặp ảnh bag, số đo bảng, nội chuẩn, quy ước trục và thu thêm các cảnh độc lập. Hình chiếu so sánh nằm trong reports/scene11/projection_comparison.png; dấu xanh dùng ngoại chuẩn mới, dấu tím dùng ngoại chuẩn tham chiếu trên cùng tâm LiDAR.
+File launch từ chối thư mục kết quả đã có dữ liệu. Nếu chạy lại scene01, sửa output_path thành output/scene01_run02 rồi chạy lại. Không cần đổi tên bag nếu dữ liệu đầu vào vẫn như cũ. Giữ kết quả cũ để đối chiếu; không trộn file của hai lần chạy.
 
-Nghiệm thu thiết bị mới gồm: đủ bốn tâm hợp lệ mỗi cảnh; ảnh qr_detect.png đúng marker; kết quả lặp lại gần nhau trên các cảnh; point cloud tô màu bám vật thể trong ảnh; sai lệch so tham chiếu nằm trong ngưỡng ứng dụng đã thống nhất. Chỉ bàn giao ngoại chuẩn dùng vận hành khi đã kiểm tra các điều kiện đó.
+Nếu dùng cảnh mới scene02: tạo calib_data/scene02/bag và ảnh scene02/image.png, sao chép YAML rồi sửa bag_path, image_path và output_path; cập nhật vùng lọc vì bảng đã đổi vị trí. Giữ nội chuẩn nếu camera, focus và độ phân giải không đổi.
 
-## 12 Sửa lỗi và bàn giao cho người tiếp theo
+```bash
+cp config/local/scene01.yaml config/local/scene02.yaml
+nano config/local/scene02.yaml
+```
+
+Chạy launch với params_file trỏ scene02.yaml. Khi đổi camera hoặc thay cách lắp LiDAR-camera, tạo bộ dữ liệu/cấu hình mới; không dùng ngoại chuẩn của bộ cũ cho bộ mới.
+
+## 10 Ghép ba cảnh nếu cần kết quả nhiều tư thế
+
+Để ghép nhiều cảnh, giữ camera và LiDAR cố định với nhau, thu ba tư thế bảng khác nhau: chính diện, nghiêng trái và nghiêng phải. Mỗi cảnh phải đứng yên trong bag riêng. Chạy launch một cảnh như mục 8 cho scene01, scene02, scene03, với thư mục kết quả riêng output/scene01, output/scene02, output/scene03.
+
+Không chia một bag đứng yên thành ba file rồi xem như ba tư thế độc lập. Không lấy ba lần chạy lại cùng một cảnh làm ba cảnh. Chỉ ghép khi cả ba lần đều tìm được bốn tâm hợp lệ và ảnh marker đã được kiểm tra.
+
+Tạo thư mục ghép mới, gom đúng ba file tâm theo lệnh dưới đây. Nếu đã có output/multi01 từ lần trước, chọn tên mới như multi02 cho toàn bộ lệnh:
+
+```bash
+mkdir -p output/multi01
+cat output/scene01/circle_center_record.txt \
+    output/scene02/circle_center_record.txt \
+    output/scene03/circle_center_record.txt \
+  > output/multi01/circle_center_record.txt
+ros2 launch fast_calib multi_calib.launch.py \
+  output_path:="$PWD/output/multi01"
+cat output/multi01/multi_calib_result.txt
+```
+
+Launch ghép chỉ cần output_path chứa file tâm; không đọc lại bag hoặc ảnh, không cần một YAML nội chuẩn thứ hai và không mở RViz. Bộ giải dùng ba block cuối trong file tâm; lệnh gom ở trên tạo đúng ba block từ ba cảnh mới.
+
+Kết quả multi_calib_result.txt cũng là Rcl và Pcl từ LiDAR sang camera. So sánh với kết quả từng cảnh và, nếu có, ngoại chuẩn tham chiếu của đúng bộ thiết bị/cùng quy ước trục. Ngưỡng góc và tịnh tiến phải theo yêu cầu ứng dụng; không có một ngưỡng chung bảo đảm cho mọi thiết bị.
+
+Khi bàn giao cho người tiếp theo, gửi đường dẫn repository, tài liệu này, model và lệnh driver, nội chuẩn gốc, số đo bảng, các bag/ảnh, YAML từng cảnh và các thư mục kết quả. Ghi ngày, độ phân giải, lens/focus và cách lắp. calib_data, output, config/local không nằm trong Git; sao lưu chúng riêng nếu cần lưu hồ sơ thực tế.
+
+## 11 Sửa lỗi thường gặp và giữ dự án sạch
 
 | Hiện tượng | Cách xử lý |
 | --- | --- |
 | ros2 command not found | Source /opt/ros/jazzy/setup.bash trong Terminal hiện tại. |
-| Package fast_calib not found | Chạy build.sh; dùng ./calib hoặc source install/setup.bash. |
-| Compiler bị Killed | Thiếu RAM. Đóng ứng dụng khác; build một luồng; không chạy bag lớn cùng lúc. |
-| Ảnh khác độ phân giải nội chuẩn | Dùng đúng ảnh và nội chuẩn; không tự sửa width height để vượt kiểm tra. |
-| Không đủ marker | Đúng DICT_6X6_250 và ID 1 đến 4; chụp rõ, đủ sáng, không che marker. |
-| Không tìm thấy mặt phẳng hoặc lỗ | Kiểm tra bounds và topic; bảng có lỗ thật; nền phía sau đủ xa; đủ điểm. |
-| File output đã tồn tại | Chọn output mới cho lần chạy mới, không ghi đè kết quả cũ. |
-| Pcl khác tham chiếu dù RMSE nhỏ | Kiểm tra cùng cặp dữ liệu, nội chuẩn, kích thước bảng và quy ước trục; thêm cảnh mới. |
-| RViz trống khi phát bag | Chọn đúng topic LiDAR và Fixed Frame theo header.frame_id; dùng rosbag_lidar.rviz cho mẫu 11. |
-| Fisheye hoặc equidistant bị từ chối | Dùng quy trình khử méo đúng mô hình và nội chuẩn tương ứng ảnh sau xử lý. |
-| apt không tìm thấy gói | Kiểm tra Internet, Ubuntu 24.04, kho universe và chạy lại bộ cài; đọc lỗi đầu tiên. |
+| Package fast_calib not found | Build rồi source install/setup.bash từ đúng dự án. |
+| fx/fy chưa hợp lệ | Điền nội chuẩn thật trong YAML được truyền qua params_file. |
+| Độ phân giải không khớp | Dùng ảnh và nội chuẩn đúng độ phân giải; không chỉ sửa width/height. |
+| Không có marker hợp lệ | Kiểm tra DICT_6X6_250, ID 1 đến 4, ảnh rõ và bảng không bị che. |
+| Không thấy bag hoặc metadata.yaml | Chép cả thư mục rosbag2; kiểm tra bag_path, không chép thiếu file. |
+| Missing or unsupported LiDAR topic | Chạy ros2 bag info, điền lidar_topic đúng tên và kiểu dữ liệu hỗ trợ. |
+| Không tìm thấy mặt phẳng/lỗ | Kiểm tra hộp lọc, đủ điểm LiDAR, lỗ xuyên thật và nền phía sau. |
+| Output already contains data | Đổi output_path sang thư mục mới cho lần chạy mới. |
+| RViz trống | Chờ tính và lưu xong; khi calib dùng map, khi xem bag dùng frame của LiDAR. |
+| Compiler bị Killed | Thiếu RAM; đóng ứng dụng khác và build một luồng mặc định. |
+| Ảnh không giải mã được | Chọn topic Image/CompressedImage đúng; với raw dùng encoding hỗ trợ. |
 
-Khi bàn giao, gửi kho mã hoặc ZIP chương trình, tài liệu PDF này, nội chuẩn của camera thật, file số đo bảng, ba bag và ảnh tương ứng, cấu hình thực tế từng cảnh, toàn bộ thư mục kết quả và model thiết bị kèm cách chạy driver. Ghi ngày hiệu chuẩn, độ phân giải, lens/focus và vị trí lắp. Mất nội chuẩn hoặc đổi cách lắp thì cần đánh giá lại; ngoại chuẩn của bộ thiết bị này không dùng chung cho bộ thiết bị khác.
+Nếu chỉ đổi dữ liệu hoặc YAML, không cần build lại. Nếu sửa mã, chạy lại bash scripts/build.sh và source install/setup.bash. Để cập nhật chương trình, sao lưu cấu hình cá nhân và dữ liệu riêng, chạy git pull --ff-only rồi build lại. Không sửa trực tiếp file nằm trong install.
 
-Bộ nguồn giữ giấy phép GPLv2 và thông tin tác giả FAST-Calib của hku-mars. Không đưa build, install, .venv-tools hoặc bag lớn vào Git history. Bag mẫu được bàn giao riêng để tránh giới hạn kích thước GitHub.
+Mã nguồn không kèm tests, demo, reports hoặc dữ liệu mẫu. build và log là thư mục sinh ra khi build; có thể xóa sau khi đã dừng chương trình, nhưng lần build sau sẽ chạy lại từ đầu. install cần để chạy chương trình trên máy hiện tại. Không đưa build/install/log, bag hoặc kết quả lên Git.
 
-Tài liệu tham khảo chính thức: cài Jazzy trên Ubuntu tại https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html ; hướng dẫn nội chuẩn tại https://github.com/ros-perception/image_pipeline/blob/jazzy/camera_calibration/doc/tutorial_mono.rst ; dự án gốc tại https://github.com/hku-mars/FAST-Calib . Các lệnh bộ cài được xây dựng theo hướng dẫn ROS chính thức và kiểm tra theo môi trường được ghi trong báo cáo bàn giao.
+Nguồn thuật toán: https://github.com/hku-mars/FAST-Calib . Giữ giấy phép GPLv2 và thông tin tác giả trong LICENSE. Hướng dẫn ROS 2 Jazzy chính thức: https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html .

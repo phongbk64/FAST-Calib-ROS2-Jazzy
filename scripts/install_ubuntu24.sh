@@ -36,8 +36,7 @@ fi
   ros-jazzy-ros-base ros-jazzy-rviz2 ros-jazzy-rclcpp \
   ros-jazzy-pcl-conversions ros-jazzy-rosbag2-cpp ros-jazzy-rosbag2-py \
   ros-jazzy-rosbag2-storage-default-plugins ros-jazzy-rosbag2-storage-mcap \
-  ros-jazzy-sensor-msgs-py ros-jazzy-rosidl-default-generators \
-  ros-jazzy-ament-cmake-gtest
+  ros-jazzy-sensor-msgs-py ros-jazzy-rosidl-default-generators
 if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then
   "${SUDO[@]}" rosdep init
 fi

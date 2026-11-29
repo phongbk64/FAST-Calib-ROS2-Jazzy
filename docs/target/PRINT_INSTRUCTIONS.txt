@@ -1,0 +1,18 @@
+Mau bang hieu chuan FAST-Calib
+
+In marker_1.svg den marker_4.svg o 100% / Actual size; tat Fit to page.
+Do canh DEN sau khi in: 160 mm. Trang SVG moi marker la 200 x 205 mm.
+board_layout.svg: so do bo tri 1300 x 900 mm, can may in kho lon neu in ca bang.
+Co the dan tung marker len tam cung theo vi tri tam trong so do.
+Vong tron do phai duoc KHOET XUYEN THAT, khong chi in len giay.
+Nhin tu mat marker: tren trai 1, tren phai 2, duoi trai 3, duoi phai 4.
+
+Kich thuoc mau (met):
+marker_size: 0.16
+delta_width_qr_center: 0.55   # nua khoang cach ngang giua tam marker
+delta_height_qr_center: 0.35  # nua khoang cach doc giua tam marker
+delta_width_circles: 0.50    # toan khoang cach ngang giua tam lo
+delta_height_circles: 0.40   # toan khoang cach doc giua tam lo
+circle_radius: 0.12         # ban kinh lo
+
+Do lai bang that va sua YAML neu khac. Xem docs/HUONG_DAN_VI.md.
